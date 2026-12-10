@@ -1,11 +1,11 @@
 {
   "version": 7,
-  "lastAttempt": "2026-12-10T17:40:24.913Z",
-  "lastUpdate": "2026-12-10T17:40:24.913Z",
+  "lastAttempt": "2026-12-10T17:45:25.150Z",
+  "lastUpdate": "2026-12-10T17:45:25.150Z",
   "retentionDays": 30,
-  "gold18K": 269367149,
-  "usdtPrice": 2986980,
-  "dollarPrice": 2986980,
+  "gold18K": 269411327,
+  "usdtPrice": 2987390,
+  "dollarPrice": 2987390,
   "equityCount": 0,
   "forexCount": 0,
   "marketSummary": {
@@ -37,6 +37,13 @@
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
+    "SP500": {
+      "last": 7297.06982421875,
+      "change": -0.005757812360822443,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-12-04T14:30:00.000Z"
+    },
     "NASDAQ": {
       "last": 24026.10546875,
       "change": -3.120737785810913,
@@ -57,13 +64,6 @@
       "delayed": true,
       "stale": true,
       "timestamp": "2026-12-08T14:30:00.000Z"
-    },
-    "SP500": {
-      "last": 7297.06982421875,
-      "change": -0.005757812360822443,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-12-04T14:30:00.000Z"
     },
     "RUSSELL2000": {
       "last": 2754.110107421875,
@@ -121,16 +121,16 @@
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
-    "PLATINUM": {
-      "last": 1538.199951171875,
-      "change": 0.9052693870899676,
+    "PALLADIUM": {
+      "last": 1014.0999755859375,
+      "change": -2.5840561396793946,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
-    "PALLADIUM": {
-      "last": 1014.0999755859375,
-      "change": -2.5840561396793946,
+    "PLATINUM": {
+      "last": 1538.199951171875,
+      "change": 0.9052693870899676,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
@@ -150,10 +150,10 @@
     "BRENT: HTTP 429 from upstream",
     "WTI: HTTP 429 from upstream",
     "SILVER: HTTP 429 from upstream",
+    "SP500: HTTP 429 from upstream",
     "NASDAQ: HTTP 429 from upstream",
     "DXY: HTTP 429 from upstream",
     "DOW: HTTP 429 from upstream",
-    "SP500: HTTP 429 from upstream",
     "RUSSELL2000: HTTP 429 from upstream",
     "VIX: HTTP 429 from upstream",
     "NIKKEI: HTTP 429 from upstream",
@@ -162,8 +162,8 @@
     "HANGSENG: HTTP 429 from upstream",
     "NATGAS: HTTP 429 from upstream",
     "COPPER: HTTP 429 from upstream",
-    "PLATINUM: HTTP 429 from upstream",
     "PALLADIUM: HTTP 429 from upstream",
+    "PLATINUM: HTTP 429 from upstream",
     "US10Y: HTTP 429 from upstream",
     "Equity AAPL: HTTP 429 from upstream",
     "Equity MSFT: HTTP 429 from upstream",
