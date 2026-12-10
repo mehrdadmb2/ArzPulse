@@ -1,21 +1,14 @@
 {
   "version": 7,
-  "lastAttempt": "2026-12-10T12:05:24.335Z",
-  "lastUpdate": "2026-12-10T12:05:24.335Z",
+  "lastAttempt": "2026-12-10T12:10:27.761Z",
+  "lastUpdate": "2026-12-10T12:10:27.761Z",
   "retentionDays": 30,
-  "gold18K": 270784133,
-  "usdtPrice": 2978640,
-  "dollarPrice": 2978640,
+  "gold18K": 270647406,
+  "usdtPrice": 2978400,
+  "dollarPrice": 2978400,
   "equityCount": 0,
   "forexCount": 0,
   "marketSummary": {
-    "BRENT": {
-      "last": 98.31999969482422,
-      "change": 0.03052068269147401,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-11-06T05:00:00.000Z"
-    },
     "WTI": {
       "last": 90.83000183105469,
       "change": 0.3424714974423575,
@@ -37,6 +30,13 @@
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
+    "BRENT": {
+      "last": 98.31999969482422,
+      "change": 0.03052068269147401,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-11-06T05:00:00.000Z"
+    },
     "SP500": {
       "last": 7297.06982421875,
       "change": -0.005757812360822443,
@@ -44,19 +44,19 @@
       "stale": true,
       "timestamp": "2026-12-04T14:30:00.000Z"
     },
-    "NASDAQ": {
-      "last": 24026.10546875,
-      "change": -3.120737785810913,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-12-08T14:30:00.000Z"
-    },
     "DXY": {
       "last": 103.59100341796875,
       "change": 0.4080676727428015,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-17T05:00:00.000Z"
+    },
+    "NASDAQ": {
+      "last": 24026.10546875,
+      "change": -3.120737785810913,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-12-08T14:30:00.000Z"
     },
     "DOW": {
       "last": 50738.80078125,
@@ -146,13 +146,13 @@
   "hasError": true,
   "errorCount": 46,
   "errors": [
-    "BRENT: HTTP 429 from upstream",
     "WTI: HTTP 429 from upstream",
     "SILVER: HTTP 429 from upstream",
     "XAUUSD: HTTP 429 from upstream",
+    "BRENT: HTTP 429 from upstream",
     "SP500: HTTP 429 from upstream",
-    "NASDAQ: HTTP 429 from upstream",
     "DXY: HTTP 429 from upstream",
+    "NASDAQ: HTTP 429 from upstream",
     "DOW: HTTP 429 from upstream",
     "RUSSELL2000: HTTP 429 from upstream",
     "VIX: HTTP 429 from upstream",
@@ -165,27 +165,27 @@
     "PALLADIUM: HTTP 429 from upstream",
     "PLATINUM: HTTP 429 from upstream",
     "US10Y: HTTP 429 from upstream",
+    "Equity AAPL: HTTP 429 from upstream",
     "Equity MSFT: HTTP 429 from upstream",
     "Equity NVDA: HTTP 429 from upstream",
-    "Equity AAPL: HTTP 429 from upstream",
-    "Equity TSLA: HTTP 429 from upstream",
     "Equity GOOGL: HTTP 429 from upstream",
     "Equity AMZN: HTTP 429 from upstream",
-    "Equity AVGO: HTTP 429 from upstream",
+    "Equity TSLA: HTTP 429 from upstream",
     "Equity META: HTTP 429 from upstream",
+    "Equity AVGO: HTTP 429 from upstream",
     "Equity AMD: HTTP 429 from upstream",
     "Equity ORCL: HTTP 429 from upstream",
     "Equity PLTR: HTTP 429 from upstream",
     "Equity COIN: HTTP 429 from upstream",
     "Equity SPCX: HTTP 429 from upstream",
+    "Forex GBPUSD: HTTP 429 from upstream",
     "Forex EURUSD: HTTP 429 from upstream",
     "Forex USDJPY: HTTP 429 from upstream",
-    "Forex GBPUSD: HTTP 429 from upstream",
-    "Forex USDCHF: HTTP 429 from upstream",
-    "Forex AUDUSD: HTTP 429 from upstream",
     "Forex USDCAD: HTTP 429 from upstream",
-    "Forex USDTRY: HTTP 429 from upstream",
+    "Forex AUDUSD: HTTP 429 from upstream",
+    "Forex USDCHF: HTTP 429 from upstream",
     "Forex NZDUSD: HTTP 429 from upstream",
+    "Forex USDTRY: HTTP 429 from upstream",
     "Forex EURGBP: HTTP 429 from upstream",
     "Forex EURJPY: HTTP 429 from upstream",
     "Forex GBPJPY: HTTP 429 from upstream",
@@ -196,8 +196,8 @@
   "globalCryptoCount": 28,
   "contextSummary": {
     "fearGreed": 5,
-    "totalMarketCapUsd": 1748673377954.4883,
-    "btcDominance": 55.39070683953764
+    "totalMarketCapUsd": 1745587078272.4973,
+    "btcDominance": 55.388296741754985
   },
   "successfulSources": 9,
   "successfulLocalSources": 5
