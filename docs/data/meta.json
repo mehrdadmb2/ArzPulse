@@ -1,11 +1,11 @@
 {
   "version": 7,
-  "lastAttempt": "2026-12-12T04:30:24.100Z",
-  "lastUpdate": "2026-12-12T04:30:24.100Z",
+  "lastAttempt": "2026-12-12T04:35:23.900Z",
+  "lastUpdate": "2026-12-12T04:35:23.900Z",
   "retentionDays": 30,
-  "gold18K": 264189219,
-  "usdtPrice": 2956440,
-  "dollarPrice": 2956440,
+  "gold18K": 263589610,
+  "usdtPrice": 2949730,
+  "dollarPrice": 2949730,
   "equityCount": 0,
   "forexCount": 0,
   "marketSummary": {
@@ -44,12 +44,12 @@
       "stale": true,
       "timestamp": "2026-12-04T14:30:00.000Z"
     },
-    "NASDAQ": {
-      "last": 24026.10546875,
-      "change": -3.120737785810913,
+    "DXY": {
+      "last": 103.59100341796875,
+      "change": 0.4080676727428015,
       "delayed": true,
       "stale": true,
-      "timestamp": "2026-12-08T14:30:00.000Z"
+      "timestamp": "2026-11-17T05:00:00.000Z"
     },
     "DOW": {
       "last": 50738.80078125,
@@ -58,26 +58,12 @@
       "stale": true,
       "timestamp": "2026-12-08T14:30:00.000Z"
     },
-    "DXY": {
-      "last": 103.59100341796875,
-      "change": 0.4080676727428015,
+    "NASDAQ": {
+      "last": 24026.10546875,
+      "change": -3.120737785810913,
       "delayed": true,
       "stale": true,
-      "timestamp": "2026-11-17T05:00:00.000Z"
-    },
-    "VIX": {
-      "last": 25.639999389648438,
-      "change": -9.013487892194329,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-11-06T08:00:00.000Z"
-    },
-    "FTSE100": {
-      "last": 10673.900390625,
-      "change": -1.0090218842845868,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-11-06T08:00:00.000Z"
+      "timestamp": "2026-12-08T14:30:00.000Z"
     },
     "RUSSELL2000": {
       "last": 2754.110107421875,
@@ -86,6 +72,13 @@
       "stale": true,
       "timestamp": "2026-11-06T14:30:00.000Z"
     },
+    "VIX": {
+      "last": 25.639999389648438,
+      "change": -9.013487892194329,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-11-06T08:00:00.000Z"
+    },
     "NIKKEI": {
       "last": 57434.76953125,
       "change": -5.964725374397014,
@@ -93,19 +86,12 @@
       "stale": true,
       "timestamp": "2026-11-06T00:00:00.000Z"
     },
-    "DAX": {
-      "last": 25820.359375,
-      "change": -1.9169998230502794,
+    "FTSE100": {
+      "last": 10673.900390625,
+      "change": -1.0090218842845868,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T08:00:00.000Z"
-    },
-    "HANGSENG": {
-      "last": 22351.859375,
-      "change": -2.4039834419317088,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-12-07T01:30:00.000Z"
     },
     "NATGAS": {
       "last": 2.997999906539917,
@@ -120,6 +106,20 @@
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
+    },
+    "HANGSENG": {
+      "last": 22351.859375,
+      "change": -2.4039834419317088,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-12-07T01:30:00.000Z"
+    },
+    "DAX": {
+      "last": 25820.359375,
+      "change": -1.9169998230502794,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-11-06T08:00:00.000Z"
     },
     "PLATINUM": {
       "last": 1538.199951171875,
@@ -151,25 +151,25 @@
     "SILVER: HTTP 429 from upstream",
     "XAUUSD: HTTP 429 from upstream",
     "SP500: HTTP 429 from upstream",
-    "NASDAQ: HTTP 429 from upstream",
-    "DOW: HTTP 429 from upstream",
     "DXY: HTTP 429 from upstream",
-    "VIX: HTTP 429 from upstream",
-    "FTSE100: HTTP 429 from upstream",
+    "DOW: HTTP 429 from upstream",
+    "NASDAQ: HTTP 429 from upstream",
     "RUSSELL2000: HTTP 429 from upstream",
+    "VIX: HTTP 429 from upstream",
     "NIKKEI: HTTP 429 from upstream",
-    "DAX: HTTP 429 from upstream",
-    "HANGSENG: HTTP 429 from upstream",
+    "FTSE100: HTTP 429 from upstream",
     "NATGAS: HTTP 429 from upstream",
     "COPPER: HTTP 429 from upstream",
+    "HANGSENG: HTTP 429 from upstream",
+    "DAX: HTTP 429 from upstream",
     "PLATINUM: HTTP 429 from upstream",
     "PALLADIUM: HTTP 429 from upstream",
     "US10Y: HTTP 429 from upstream",
     "Equity MSFT: HTTP 429 from upstream",
-    "Equity AAPL: HTTP 429 from upstream",
     "Equity NVDA: HTTP 429 from upstream",
-    "Equity AMZN: HTTP 429 from upstream",
+    "Equity AAPL: HTTP 429 from upstream",
     "Equity TSLA: HTTP 429 from upstream",
+    "Equity AMZN: HTTP 429 from upstream",
     "Equity GOOGL: HTTP 429 from upstream",
     "Equity AVGO: HTTP 429 from upstream",
     "Equity META: HTTP 429 from upstream",
@@ -182,13 +182,13 @@
     "Forex USDJPY: HTTP 429 from upstream",
     "Forex GBPUSD: HTTP 429 from upstream",
     "Forex USDCHF: HTTP 429 from upstream",
-    "Forex AUDUSD: HTTP 429 from upstream",
     "Forex USDCAD: HTTP 429 from upstream",
+    "Forex AUDUSD: HTTP 429 from upstream",
     "Forex NZDUSD: HTTP 429 from upstream",
-    "Forex EURGBP: HTTP 429 from upstream",
     "Forex USDTRY: HTTP 429 from upstream",
-    "Forex EURJPY: HTTP 429 from upstream",
+    "Forex EURGBP: HTTP 429 from upstream",
     "Forex GBPJPY: HTTP 429 from upstream",
+    "Forex EURJPY: HTTP 429 from upstream",
     "Forex USDCNH: HTTP 429 from upstream",
     "Binance futures funding: HTTP 451 from upstream",
     "Binance BTC open interest: HTTP 451 from upstream"
@@ -196,8 +196,8 @@
   "globalCryptoCount": 28,
   "contextSummary": {
     "fearGreed": 7,
-    "totalMarketCapUsd": 1756061712265.8728,
-    "btcDominance": 54.29231820764765
+    "totalMarketCapUsd": 1759072003069.4685,
+    "btcDominance": 54.338424245365935
   },
   "successfulSources": 9,
   "successfulLocalSources": 5
