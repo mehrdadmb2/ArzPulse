@@ -1,3 +1,5 @@
-IMPORTANT: This upgrade package intentionally excludes docs/data/ so older generated price files do not overwrite current market snapshots or history.
+IMPORTANT: This upgrade package contains no generated market snapshots or history. It includes only docs/data/README.md as a placeholder.
 
-When merging/uploading this source upgrade into your existing repository, KEEP your existing docs/data/ directory and its latest.json, meta.json, and history files. The updated GitHub Actions collector will regenerate and extend those files during the next successful run.
+When merging/uploading this source upgrade into your existing repository, KEEP your existing docs/data/ directory and its latest.json, meta.json, history/index.json and daily history files if you want to preserve current prices and historical charts. Back up that folder before replacing the repository.
+
+If you intentionally replace docs/data/ with this empty placeholder, the site will show no current prices until the first successful Update Market Data workflow recreates latest.json, meta.json and history. After upload, run the workflow manually once from GitHub Actions if you do not want to wait for the next scheduled cycle.

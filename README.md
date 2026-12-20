@@ -31,9 +31,9 @@
 - 💾 Stores historical data **inside the GitHub repository** (no external database needed)
 - 🤖 Provides a Telegram bot with expanded crypto/macro commands, alert subscriptions and detailed automatic event alerts
 - 🌐 Serves a responsive **market terminal** with individually themed asset cards, crypto logos, sparklines, market drivers and signal radar
-- ⏱️ Auto-updates every **5 minutes** via the Cloudflare market-updater Worker dispatching GitHub Actions
+- ⏱️ Auto-updates every **5 minutes** via the `arzpulse-bot` Cloudflare Worker dispatching GitHub Actions
 - 📈 **24-hour, weekly, and monthly charts** for all assets
-- 🔄 **Automatic channel updates** – send price reports to Telegram channels every hour through a separate Cloudflare Worker
+- 🔄 **Automatic channel updates** – send price reports to Telegram channels every hour through the same `arzpulse-bot` Worker
 
 ---
 
@@ -118,7 +118,7 @@
 ### 📦 Data Storage
 - All price data stored as JSON files inside the repository (`docs/data/`)
 - **Daily history** files (keeps last 30 days)
-- **Auto-updated** by a Cloudflare Worker every 5 minutes, with a 15-minute GitHub Actions fallback
+- **Auto-updated** by the `arzpulse-bot` Cloudflare Worker every 5 minutes, with an independent 5-minute GitHub Actions fallback
 - No external database required – fully self-contained
 
 ### ⚙️ Automation
@@ -151,7 +151,7 @@
 ArzPulse/
 ├── .github/
 │   └── workflows/
-│       ├── update-prices.yml      # Worker-dispatched updates + guarded 15-minute fallback
+│       ├── update-prices.yml      # Worker dispatch + guarded 5-minute GitHub fallback
 │       └── keep-alive.yml         # Prevent cron deactivation (weekly)
 ├── docs/                          # 📦 GitHub Pages root
 │   ├── index.html                 # Main dashboard
@@ -240,28 +240,13 @@ stopchannel - توقف ارسال خودکار قیمت‌ها به کانال
 
 5. Disable privacy mode: `/setprivacy` → select bot → **Disable**
 
-#### B. Deploy on Cloudflare Workers
+#### B. Update the existing Cloudflare Worker with Wrangler
 
-1. Go to **Cloudflare Dashboard** → **Workers & Pages** → **Create Worker**.
-2. Name it (e.g., `arzpulse-bot`).
-3. Copy the worker code from this repository into the editor.
-4. Set environment variables in **Settings** → **Variables**:
+The production Worker already exists as `arzpulse-bot`; do not create a second Worker or a new KV namespace. Use the complete Windows/PowerShell guide:
 
-| Name | Value | Type |
-|------|-------|------|
-| `TELEGRAM_BOT_TOKEN` | Your bot token from BotFather | Secret |
-| `GITHUB_TOKEN` | GitHub Personal Access Token with `workflow` scope | Secret |
-| `GITHUB_REPO` | `mehrdadmb2/ArzPulse` | Text |
+[`telegram-bot/WRANGLER-UPDATE-FA.md`](telegram-bot/WRANGLER-UPDATE-FA.md)
 
-5. Create a **KV Namespace** called `ARZPULSE_SETTINGS` and bind it as `SETTINGS_KV`.
-6. Deploy and set the Webhook:
-
-```bash
-curl -X POST "https://api.telegram.org/bot<YOUR_TOKEN>/setWebhook" \
-  -d "url=https://<YOUR_WORKER>.workers.dev/webhook"
-```
-
-7. Add a **Cron Trigger** in Cloudflare with `0 * * * *` (every hour) for auto-sending to channels.
+It preserves the current `SETTINGS_KV` namespace, existing bot settings, and Dashboard-only variables, and deploys the five-minute dispatcher with retry and observability enabled.
 
 ### 4️⃣ Setup GitHub Pages | تنظیم GitHub Pages
 
@@ -333,9 +318,10 @@ curl -X POST "https://api.telegram.org/bot<YOUR_TOKEN>/setWebhook" \
 ### `keep-alive.yml` (Weekly)
 - Creates an empty commit every week to prevent cron deactivation after 60 days of inactivity.
 
-### Cloudflare Worker Cron Trigger (Hourly)
-- Checks if data is stale and triggers GitHub Action if needed.
-- Sends price updates to all configured channels automatically.
+### Cloudflare Worker Cron Triggers
+- `*/5 * * * *`: dispatches the market-data workflow and evaluates automatic alerts.
+- `0 * * * *`: sends scheduled hourly channel reports.
+- GitHub Actions provides a separate five-minute fallback at minutes 2, 7, 12, ... when a recent Worker dispatch is not present.
 
 ---
 
@@ -404,8 +390,8 @@ If you find this project useful, please give it a ⭐ on GitHub!
 
 ## 🛠️ Recovery / deployment notes
 
-- The market updater Worker (`worker/`) dispatches the price workflow every five minutes. The GitHub workflow has a 15-minute fallback that skips collection when the snapshot is younger than 12 minutes, so it does not normally duplicate the five-minute Worker.
-- `telegram-bot/` is a separate Cloudflare Worker. Deploy it with Wrangler using `telegram-bot/wrangler.toml.example`; preserve the existing `SETTINGS_KV` namespace ID to keep channel subscriptions.
+- The deployed `telegram-bot/` Worker (`arzpulse-bot`) is the primary five-minute GitHub Actions dispatcher. The GitHub schedule is an independent fallback at minutes 2, 7, 12, ...; it skips collection when a recent Worker-originated `workflow_dispatch` is queued, running, or successful, and also checks snapshot freshness. `worker/` is an optional standalone dispatcher: do not enable it while `GITHUB_DISPATCH_ENABLED=true` on `arzpulse-bot`, or duplicate workflow runs may occur.
+- `telegram-bot/` is a separate Cloudflare Worker. Deploy it with Wrangler using `telegram-bot/wrangler.toml`; it is configured with the existing `SETTINGS_KV` namespace ID. Keep `keep_vars = true` to preserve Dashboard-only variables such as `BOT_ADMIN_IDS`.
 - Register the Telegram webhook at `https://arzpulse-bot.game-developer-mb.workers.dev/webhook` with the same `TELEGRAM_WEBHOOK_SECRET` configured in Cloudflare.
 - The `github-page-insights` widget is integrated into the dashboard and is intentionally displayed near the bottom of the page, immediately before the footer.
 - Full manual PowerShell deployment and troubleshooting instructions: [`RECOVERY-AND-DEPLOYMENT-FA.md`](RECOVERY-AND-DEPLOYMENT-FA.md). No `.ps1` installer is required.
@@ -436,3 +422,8 @@ Telegram display settings are per chat: `/numbers fa|en`, `/currency usd|irr|irt
 ## 🛠 Telegram Worker Recovery
 
 For bot deployment, webhook registration, protected diagnostics and troubleshooting, see [TELEGRAM-WORKER-RECOVERY-FA.md](TELEGRAM-WORKER-RECOVERY-FA.md).
+
+
+## 🚦 December 2026 reliability update
+
+See [`UPGRADE-2026-12-20-FA.md`](UPGRADE-2026-12-20-FA.md) for the latest five-minute dispatch architecture, retry behavior, health diagnostics, Wrangler deployment steps, and recovery checklist.

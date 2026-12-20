@@ -802,7 +802,7 @@
   }
 
   function setupTilt(){
-    if(matchMedia('(pointer:fine)').matches===false) return;
+    if(matchMedia('(pointer:fine)').matches===false || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     $$('.interactive').forEach(el=>{
       if(el.dataset.tiltBound) return;
       el.dataset.tiltBound='1';
@@ -814,16 +814,40 @@
     });
   }
 
+  function setupReveal(){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    const targets=$$('.shell > section, .shell > footer, .hero-grid > section');
+    if(!targets.length) return;
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    },{threshold:.08,rootMargin:'0px 0px -36px 0px'});
+    targets.forEach((el,index)=>{
+      el.classList.add('reveal-on-scroll');
+      el.style.setProperty('--reveal-delay',`${Math.min(index%4,3)*65}ms`);
+      observer.observe(el);
+    });
+  }
+
   function setupAmbient(){
-    const c=$('#ambientCanvas'), ctx=c.getContext('2d'); if(!ctx) return;
-    let w=0,h=0,dpr=1,stars=[];
-    function resize(){dpr=Math.min(2,devicePixelRatio||1);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:Math.min(90,Math.floor(w/16))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.15+.25,a:Math.random()*.7+.15,s:Math.random()*.012+.003}))}
+    const c=$('#ambientCanvas'), ctx=c?.getContext('2d'); if(!ctx) return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){c.hidden=true;return;}
+    let w=0,h=0,dpr=1,stars=[],raf=0,running=false;
+    function resize(){dpr=Math.min(1.5,devicePixelRatio||1);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:Math.min(72,Math.floor(w/22))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*.95+.2,a:Math.random()*.55+.15,s:Math.random()*.009+.002}))}
     function loop(){
+      if(!running||document.hidden)return;
       ctx.clearRect(0,0,w,h);
-      for(const s of stars){s.a+=s.s*(Math.random()>.5?1:-1);if(s.a>.9)s.a=.9;if(s.a<.1)s.a=.1;ctx.beginPath();ctx.fillStyle=`rgba(118,207,238,${s.a*.55})`;ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}
-      requestAnimationFrame(loop);
+      for(const s of stars){s.a+=s.s*(Math.random()>.5?1:-1);if(s.a>.78)s.a=.78;if(s.a<.08)s.a=.08;ctx.beginPath();ctx.fillStyle=`rgba(118,207,238,${s.a*.48})`;ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}
+      raf=requestAnimationFrame(loop);
     }
-    addEventListener('resize',resize,{passive:true}); resize(); loop();
+    function start(){if(running||document.hidden)return;running=true;raf=requestAnimationFrame(loop)}
+    function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0}
+    addEventListener('resize',resize,{passive:true});
+    document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+    resize();start();
   }
 
   function setupEvents(){
@@ -852,7 +876,7 @@
   }
 
   function boot(){
-    setTheme();setDensity();setCurrency();setDigits();setupAmbient();setupEvents();applyLanguage();loadData();setupTilt();
+    setTheme();setDensity();setCurrency();setDigits();setupAmbient();setupReveal();setupEvents();applyLanguage();loadData();setupTilt();
     // First paint stays useful even if data fetch is delayed.
     renderAll();
   }

@@ -2,6 +2,7 @@ name = "arzpulse-market-updater"
 main = "index.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
+keep_vars = true
 
 [triggers]
 crons = ["*/5 * * * *"]
@@ -11,3 +12,7 @@ GITHUB_OWNER = "mehrdadmb2"
 GITHUB_REPO = "ArzPulse"
 GITHUB_WORKFLOW = "update-prices.yml"
 GITHUB_REF = "main"
+
+[observability]
+enabled = true
+head_sampling_rate = 1

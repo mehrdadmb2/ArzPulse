@@ -1,104 +1,159 @@
-# راهنمای امن به‌روزرسانی ربات ArzPulse با Wrangler در ویندوز
+# راهنمای Deploy و عیب‌یابی ArzPulse Worker با Wrangler
 
-این راهنما فقط برای Worker ربات تلگرام `arzpulse-bot` است. پوشه `worker/` در ریشه پروژه Worker جداگانه آپدیت بازار است؛ فایل ربات را به آن Deploy نکن.
+این راهنما برای Worker اصلی ربات و زمان‌بند بازار با نام `arzpulse-bot` است. این همان Worker فعال متصل به دامنهٔ `arzpulse-bot.game-developer-mb.workers.dev` است.
 
-## ۱) استخراج و آماده‌سازی
+## نکتهٔ حیاتی: فقط همین Worker را برای مسیر اصلی Deploy کن
 
-1. فایل `ArzPulse-Telegram-Smart-Alerts-v2-Wrangler-BotFather.zip` را استخراج کن.
-2. در PowerShell به پوشه `telegram-bot` داخل پوشه استخراج‌شده برو.
-3. نسخه جدید `index.js` را برای Worker فعلی استفاده کن. اگر پوشه محلی فعلی ArzPulse از قبل فایل `wrangler.toml` واقعی دارد، همان را نگه دار؛ آن را با `wrangler.toml.example` جایگزین نکن، مگر اینکه بدانی همه تنظیماتش را دقیقاً منتقل کرده‌ای.
+پوشهٔ `telegram-bot/` کد Worker اصلی را دارد. پوشهٔ `worker/` یک زمان‌بند مستقل و اختیاری است. هر دو را هم‌زمان برای یک Workflow فعال نکن؛ وگرنه در هر پنج دقیقه دو درخواست ایجاد می‌شود.
 
-نمونه:
+## چه چیزهایی در این نسخه اصلاح شده؟
+
+- ارسال `workflow_dispatch` به GitHub تا ۴ بار تلاش می‌شود؛ خطاهای موقت شبکه، timeout، HTTP 408/425/429 و 5xx دوباره امتحان می‌شوند.
+- برای 401/404/403 مجوزی، تلاش بی‌فایده تکرار نمی‌شود و پیام خطای مشخص ثبت می‌شود.
+- Cron پنج‌دقیقه‌ای تا پایان پاسخ GitHub منتظر می‌ماند؛ خطای Dispatch دیگر بلعیده نمی‌شود و در Cron Events به‌عنوان خطا دیده خواهد شد.
+- آخرین نتیجهٔ Dispatch در KV ذخیره و در `/health` نمایش داده می‌شود.
+- Workers Logs در Wrangler فعال شده‌اند؛ پیش از این در نسخهٔ مستقر Logs غیرفعال بود.
+- مقدار KV موجود حساب Cloudflare در `wrangler.toml` قرار داده شده است تا تنظیمات کانال‌ها و کاربران قبلی حفظ شوند.
+- متغیرهای Dashboard که در فایل محلی نیستند با `keep_vars = true` حفظ می‌شوند.
+
+## ۱. پشتیبان‌گیری و استخراج
+
+قبل از Deploy از پوشهٔ فعلی Worker و مقادیر Secretها/Variables در Cloudflare پشتیبان بگیر. ZIP را استخراج کن و PowerShell را در پوشهٔ `telegram-bot` باز کن:
 
 ```powershell
-cd "C:\مسیر\ArzPulse-Telegram-Smart-Alerts-v2\telegram-bot"
+cd "C:\PATH\TO\ArzPulse\telegram-bot"
 node --version
-npx wrangler --version
+npx wrangler@latest --version
 ```
 
-## ۲) بررسی فایل پیکربندی
+## ۲. بررسی فایل `wrangler.toml`
 
-فایل `wrangler.toml` باید نام `arzpulse-bot`، binding با نام دقیق `SETTINGS_KV`، شناسه همان KV Namespace قدیمی و هر دو Cron را داشته باشد:
+این فایل از قبل برای Worker فعلی تنظیم شده است:
 
-```toml
-[triggers]
-crons = ["*/5 * * * *", "0 * * * *"]
-```
+- نام Worker: `arzpulse-bot`
+- KV binding: `SETTINGS_KV`
+- شناسهٔ KV موجود: `03fd7abd451940dcb22f0f0700765e1c`
+- Cronها: هر ۵ دقیقه برای بازار و هر ساعت برای گزارش کانال‌ها
+- Logs: فعال
+- `keep_vars = true`: حفظ متغیرهای اضافه‌ای که در Dashboard تعریف شده‌اند.
 
-- `*/5 * * * *`: اجرای Workflow بازار و بررسی هشدارها هر ۵ دقیقه.
-- `0 * * * *`: گزارش ساعتی کانال‌ها.
+**KV جدید نساز و شناسهٔ KV را عوض نکن.** این Namespace همان منبع تنظیمات قبلی ربات است.
 
-اگر فایل واقعی `wrangler.toml` نداری، از مثال کپی بگیر:
-
-```powershell
-Copy-Item .\wrangler.toml.example .\wrangler.toml
-notepad .\wrangler.toml
-```
-
-در فایل، مقدار `REPLACE_WITH_EXISTING_SETTINGS_KV_NAMESPACE_ID` را با ID همان Namespace که Worker فعلی به آن وصل است جایگزین کن. KV تازه نساز؛ وگرنه تنظیمات کانال‌ها، ترجیحات هشدار و تاریخچه ضدتکرار قبلی در دسترس این Worker نخواهد بود.
-
-## ۳) تست و Deploy
+## ۳. بررسی و Deploy
 
 ```powershell
 npm run check
 npm test
-npx wrangler login
-npx wrangler whoami
-npx wrangler deploy --config .\wrangler.toml
+npx wrangler@latest whoami
+npx wrangler@latest deploy --config .\wrangler.toml --keep-vars
 ```
 
-Deploy باید از پوشه `telegram-bot` اجرا شود و نام Worker همچنان `arzpulse-bot` باشد. اگر `wrangler.toml` فعلی پروژه را نگه داشته‌ای، از همین فایل واقعی استفاده کن.
+Deploy را از پوشهٔ `telegram-bot` اجرا کن. نام Worker نباید تغییر کند. دستور بالا همان Worker فعلی را به‌روزرسانی می‌کند، نه یک Worker جدید.
 
-## ۴) Secretها را بررسی کن
+## ۴. بررسی Secretها
 
-Deploy معمولی Secretهای موجود Cloudflare را حذف نمی‌کند؛ بنابراین اگر این‌ها از قبل در Worker فعلی ثبت‌اند، دوباره واردشان نکن:
+ابتدا فقط نام Secretها را ببین:
+
+```powershell
+npx wrangler@latest secret list --config .\wrangler.toml
+```
+
+این Secretها باید روی Worker اصلی موجود باشند:
 
 - `TELEGRAM_BOT_TOKEN`
-- `GITHUB_TOKEN`
-- `ADMIN_SECRET`
 - `TELEGRAM_WEBHOOK_SECRET`
+- `ADMIN_SECRET`
+- `GITHUB_TOKEN`
 
-برای فهرست نام Secretها (نه مقدار آن‌ها):
+اگر `GITHUB_TOKEN` وجود ندارد یا منقضی شده، یک Fine-grained Personal Access Token بساز که فقط به ریپازیتوری `mehrdadmb2/ArzPulse` دسترسی داشته باشد و مجوز **Actions: write** داشته باشد؛ همین مجوز برای API فراخوانی Workflow کافی است.
 
-```powershell
-npx wrangler secret list --config .\wrangler.toml
-```
-
-اگر موردی واقعاً وجود ندارد، فقط همان مورد را ثبت کن:
+ثبت یا جایگزینی Secret:
 
 ```powershell
-npx wrangler secret put TELEGRAM_BOT_TOKEN --config .\wrangler.toml
-npx wrangler secret put GITHUB_TOKEN --config .\wrangler.toml
-npx wrangler secret put ADMIN_SECRET --config .\wrangler.toml
-npx wrangler secret put TELEGRAM_WEBHOOK_SECRET --config .\wrangler.toml
+npx wrangler@latest secret put GITHUB_TOKEN --config .\wrangler.toml
 ```
 
-هر دستور مقدار را به شکل تعاملی می‌پرسد. توکن‌ها را داخل فایل TOML، کد، ریپو یا پیام عمومی قرار نده. اگر در داشبورد Variableهایی مثل `BOT_ADMIN_IDS` داری، حواست باشد Wrangler می‌تواند Variables داشبورد را با مقادیر فایل پیکربندی همگام کند؛ قبل از Deploy، فایل واقعی را با تنظیمات Worker فعلی تطبیق بده.
+مقدار توکن را فقط در ورودی تعاملی Wrangler وارد کن؛ آن را داخل TOML، کد، ZIP یا GitHub commit نگذار. همین قاعده برای سه Secret دیگر هم برقرار است. اگر Secretهای قبلی سالم‌اند، لازم نیست دوباره ثبت شوند.
 
-## ۵) آزمایش بعد از Deploy
+## ۵. بررسی متغیرهای Worker
 
-```powershell
-Invoke-RestMethod -Uri "https://arzpulse-bot.game-developer-mb.workers.dev/health"
-Invoke-RestMethod -Uri "https://arzpulse-bot.game-developer-mb.workers.dev/"
-```
-
-- `/health` باید وضعیت امن پیکربندی را نشان دهد.
-- `/` تلاش می‌کند اجرای `update-prices.yml` را به GitHub بفرستد؛ در پاسخ به `workflowDispatch.dispatched` و `workflowDispatch.error` توجه کن.
-- در Cloudflare Worker Logs، خطاهای `[scheduled]`، `[github-dispatch]` و `[alerts]` را بررسی کن.
-- در GitHub Actions ریپوی `mehrdadmb2/ArzPulse` بررسی کن که اجرای جدید ثبت شده باشد.
-
-## ۶) راه‌اندازی اولیه هشدارها
-
-در گفتگوی خصوصی ربات:
+مقادیر اصلی باید این‌ها باشند:
 
 ```text
-/alerts
-/alertson
-/alertlevel low
+GITHUB_OWNER=mehrdadmb2
+GITHUB_REPO=ArzPulse
+GITHUB_WORKFLOW=update-prices.yml
+GITHUB_REF=main
+GITHUB_DISPATCH_ENABLED=true
 ```
 
-حساسیت `low` همه هشدارهای منطبق با آستانه‌ها، `medium` هشدارهای مهم و بحرانی و `high` فقط هشدارهای بحرانی را نشان می‌دهد. برای گروه، تغییرات هشدار باید توسط مدیر گروه انجام شود. اولین اجرای Cron خط پایه را ثبت می‌کند و هشدار ساختگی نمی‌فرستد.
+`BOT_ADMIN_IDS` اگر در Dashboard ثبت شده، با `keep_vars = true` حفظ می‌شود. آن را پاک یا خالی نکن.
 
-## نکته مهم
+## ۶. آزمایش بعد از Deploy
 
-این بسته کد Worker را به‌روزرسانی می‌کند، اما خودش به حساب Cloudflare تو دسترسی ندارد. موفقیت نهایی پس از Deploy، پاسخ `/health`، پاسخ `/` و مشاهده اجرای واقعی در GitHub Actions تأیید می‌شود.
+```powershell
+$health = Invoke-RestMethod -Uri "https://arzpulse-bot.game-developer-mb.workers.dev/health"
+$health | ConvertTo-Json -Depth 10
+```
+
+در خروجی باید موارد زیر را ببینی:
+
+- `githubTokenConfigured: true`
+- `githubScheduledDispatchEnabled: true`
+- `settingsKvBound: true`
+- پس از اولین Cron، `githubDispatch.status` باید `accepted` باشد.
+- `githubDispatch.httpStatus` باید `204` باشد.
+- `githubDispatch.attempts` تعداد تلاش‌ها را نشان می‌دهد.
+
+اگر `githubDispatch` هنوز `null` است، تا اجرای Cron بعدی (حداکثر حدود ۵ دقیقه) صبر کن و دوباره بررسی کن.
+
+## ۷. مشاهدهٔ لاگ زنده
+
+```powershell
+npx wrangler@latest tail arzpulse-bot --format pretty
+```
+
+رویدادهای مهم:
+
+- `scheduled_github_dispatch_accepted`: GitHub درخواست را پذیرفته است.
+- `github_workflow_dispatch_retry`: درخواست به دلیل خطای موقت دوباره ارسال شده است.
+- `scheduled_github_dispatch_failed`: پس از تلاش‌های مجدد هم Dispatch ناموفق بوده است.
+- `githubTokenConfigured=false`: Secret در Worker موجود نیست.
+- خطای 403: مجوز Actions: write یا دسترسی Token را بررسی کن.
+- خطای 404: نام فایل Workflow، نام ریپو یا Branch اشتباه است.
+
+## ۸. آزمایش دستی امن
+
+این Endpoint فقط POST است و `ADMIN_SECRET` می‌خواهد:
+
+```powershell
+$adminSecret = Read-Host "ADMIN_SECRET"
+$headers = @{ Authorization = "Bearer $adminSecret" }
+Invoke-RestMethod -Method Post `
+  -Uri "https://arzpulse-bot.game-developer-mb.workers.dev/trigger" `
+  -Headers $headers
+```
+
+پاسخ `dispatched=true` فقط به معنی پذیرفته‌شدن درخواست توسط GitHub است؛ تکمیل موفق جمع‌آوری قیمت‌ها را باید در GitHub Actions و تغییر Timestamp فایل `docs/data/latest.json` تأیید کنی.
+
+## ۹. بررسی GitHub Actions
+
+در ریپازیتوری `mehrdadmb2/ArzPulse` وارد Actions شو و Workflow با نام `Update Market Data` را باز کن:
+
+- اجرای Worker باید با Event برابر `workflow_dispatch` دیده شود.
+- مسیر پشتیبان GitHub هر ۵ دقیقه و با فاصلهٔ ۲ دقیقه از Cron کلادفلر اجرا می‌شود (دقیقه‌های ۲، ۷، ۱۲، ...).
+- اگر در ۶ دقیقهٔ اخیر یک `workflow_dispatch` معتبر در صف/حال اجرا/موفق بوده باشد، اجرای پشتیبان از جمع‌آوری تکراری صرف‌نظر می‌کند.
+- اگر Worker Dispatch نکند، Workflow پشتیبان از طریق GitHub API اجرا می‌شود.
+- گروه `concurrency` مانع نوشتن هم‌زمان دو Workflow روی `main` می‌شود.
+
+برای Worker، توکن `GITHUB_TOKEN` باید Fine-grained PAT با مجوز Actions: write باشد. داخل GitHub Actions، `github.token` با `actions: read` و `contents: write` برای بررسی اجراها و Push داده استفاده می‌شود.
+
+## ۱۰. اگر هنوز قیمت‌ها به‌روز نشدند
+
+1. `/health` را بررسی کن؛ `githubTokenConfigured` و `githubScheduledDispatchEnabled` باید `true` باشند.
+2. `wrangler tail` را باز نگه دار و یک چرخهٔ پنج‌دقیقه‌ای را مشاهده کن.
+3. اگر خطای 401/403 دیدی، Token را تعویض و مجوز Actions: write را بررسی کن.
+4. اگر Dispatch با HTTP 204 پذیرفته شد ولی Action اجرا نشد، وضعیت Workflow و محدودیت‌های GitHub Actions را بررسی کن.
+5. اگر Action اجرا شد ولی Push نشد، لاگ مرحلهٔ `git push` و گروه `concurrency` را بررسی کن.
+
+**محدودیت مهم:** هیچ زمان‌بند ابری نمی‌تواند تضمین کند که بازار، API منبع قیمت یا Runner گیت‌هاب دقیقاً در همان ثانیه پاسخ می‌دهد. این معماری دو مسیر مستقل دارد: Cron کلادفلر و Cron پشتیبان GitHub؛ اما اجرای موفق باید با Timestamp داده و نتیجهٔ Workflow تأیید شود.

@@ -1,21 +1,35 @@
-# ArzPulse market updater Worker
+# ArzPulse optional standalone market updater Worker
 
-This is the market-data dispatcher, not the Telegram bot. It dispatches the `update-prices.yml` GitHub Actions workflow on a five-minute Cron Trigger.
+This folder contains an **optional standalone dispatcher** for `update-prices.yml`. It is not the currently deployed Telegram bot Worker.
 
-## Deploy manually from PowerShell
+## Current recommended deployment
 
-From the repository root:
+The existing `arzpulse-bot` Worker in `telegram-bot/` already has the five-minute Cron Trigger and is the primary dispatcher. Keep:
+
+```text
+GITHUB_DISPATCH_ENABLED=true
+```
+
+on `arzpulse-bot`, and do not deploy this standalone Worker at the same time. Both dispatchers would trigger duplicate GitHub Actions runs.
+
+## If you intentionally switch to this standalone Worker
+
+1. Deploy this folder as `arzpulse-market-updater`.
+2. Configure `GITHUB_TOKEN` with Actions: write access to `mehrdadmb2/ArzPulse`.
+3. Configure `ADMIN_SECRET` if you need protected manual `POST /trigger`.
+4. Only after verifying this Worker, set `GITHUB_DISPATCH_ENABLED=false` on `arzpulse-bot` and redeploy the Telegram Worker.
+
+PowerShell:
 
 ```powershell
 cd .\worker
-npx wrangler login
-npx wrangler secret put GITHUB_TOKEN
-npx wrangler secret put ADMIN_SECRET
-npx wrangler deploy --config .\wrangler.toml
+npx wrangler@latest login
+npx wrangler@latest secret put GITHUB_TOKEN --config .\wrangler.toml
+npx wrangler@latest secret put ADMIN_SECRET --config .\wrangler.toml
+npx wrangler@latest deploy --config .\wrangler.toml --keep-vars
+npx wrangler@latest tail arzpulse-market-updater --format pretty
 ```
-
-`GITHUB_TOKEN` must have Actions: write permission for `mehrdadmb2/ArzPulse`. `ADMIN_SECRET` protects the manual `POST /trigger` endpoint. The Worker config contains no secrets.
 
 Check `GET /health`. For manual dispatch, use `POST /trigger` with `Authorization: Bearer <ADMIN_SECRET>`.
 
-The bot is deployed separately from `telegram-bot/`. Never upload `telegram-bot/index.js` to this Worker.
+Never upload `telegram-bot/index.js` to this standalone Worker.

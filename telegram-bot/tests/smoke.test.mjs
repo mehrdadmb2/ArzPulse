@@ -848,3 +848,54 @@ test('GITHUB_DISPATCH_ENABLED=false prevents duplicate scheduled dispatch from t
     assert.equal(networkCalls, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test('five-minute cron retries GitHub dispatch and persists the accepted result', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const values = new Map();
+  const settingsKV = {
+    async get(key, options = {}) {
+      const raw = values.get(key);
+      if (raw == null) return null;
+      return options.type === 'json' ? JSON.parse(raw) : raw;
+    },
+    async put(key, value) { values.set(key, String(value)); }
+  };
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    assert.match(url, /^https:\/\/api\.github\.com\/repos\/mehrdadmb2\/ArzPulse\/actions\/workflows\/update-prices\.yml\/dispatches$/);
+    calls.push({ url, init });
+    if (calls.length === 1) return new Response('temporary GitHub failure', { status: 503 });
+    return new Response(null, { status: 204 });
+  };
+
+  try {
+    const { ctx, tasks } = ctxRecorder();
+    await bot.scheduled({ cron: '*/5 * * * *', scheduledTime: Date.now() }, {
+      GITHUB_TOKEN: 'test-token',
+      SETTINGS_KV: settingsKV
+    }, ctx);
+    await Promise.all(tasks);
+
+    assert.equal(calls.length, 2, 'the second request should succeed after the transient 503');
+    const payload = JSON.parse(calls[1].init.body);
+    assert.equal(payload.ref, 'main');
+    assert.equal(payload.inputs.reason, 'cloudflare-cron');
+
+    const stored = JSON.parse(values.get('system:github-dispatch:last:v1'));
+    assert.equal(stored.status, 'accepted');
+    assert.equal(stored.httpStatus, 204);
+    assert.equal(stored.attempts, 2);
+
+    const health = await bot.fetch(new Request('https://worker.test/health'), {
+      GITHUB_TOKEN: 'test-token',
+      SETTINGS_KV: settingsKV
+    }, ctx);
+    const healthBody = await health.json();
+    assert.equal(healthBody.githubDispatch.status, 'accepted');
+    assert.equal(healthBody.githubDispatch.httpStatus, 204);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

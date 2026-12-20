@@ -2,6 +2,7 @@ name = "arzpulse-bot"
 main = "index.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
+keep_vars = true
 
 [triggers]
 crons = ["*/5 * * * *", "0 * * * *"] # market workflow every 5 minutes; keep hourly channel reports
@@ -25,4 +26,8 @@ ALERT_COOLDOWN_MINUTES = "25"
 
 [[kv_namespaces]]
 binding = "SETTINGS_KV"
-id = "REPLACE_WITH_EXISTING_SETTINGS_KV_NAMESPACE_ID"
+id = "03fd7abd451940dcb22f0f0700765e1c"
+
+[observability]
+enabled = true
+head_sampling_rate = 1

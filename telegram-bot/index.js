@@ -1619,7 +1619,59 @@ async function sendMediaGroupBytes(chatId, items, token) {
   return result.result;
 }
 
-async function dispatchGitHubUpdate(env) {
+const GITHUB_DISPATCH_STATUS_KEY = 'system:github-dispatch:last:v1';
+const GITHUB_DISPATCH_MAX_ATTEMPTS = 4;
+const GITHUB_DISPATCH_TIMEOUT_MS = 12000;
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function retryDelayMs(response, attempt) {
+  const retryAfter = Number(response?.headers?.get('retry-after'));
+  if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.min(10000, Math.max(1000, retryAfter * 1000));
+  const reset = Number(response?.headers?.get('x-ratelimit-reset'));
+  if (Number.isFinite(reset) && reset > 0) {
+    const untilReset = reset * 1000 - Date.now();
+    if (untilReset > 0 && untilReset < 10000) return Math.max(1000, untilReset);
+  }
+  return Math.min(8000, 1000 * (2 ** (attempt - 1)));
+}
+
+function isRetryableGitHubResponse(response, detail = '') {
+  if ([408, 425, 429, 500, 502, 503, 504].includes(response.status)) return true;
+  if (response.status !== 403) return false;
+  const retryAfter = response.headers.get('retry-after');
+  const remaining = response.headers.get('x-ratelimit-remaining');
+  return Boolean(retryAfter) || remaining === '0' || /secondary rate limit|abuse detection|rate limit exceeded/i.test(detail);
+}
+
+async function saveGitHubDispatchStatus(env, status) {
+  if (!env.SETTINGS_KV) return;
+  try {
+    await env.SETTINGS_KV.put(GITHUB_DISPATCH_STATUS_KEY, JSON.stringify(status), { expirationTtl: 60 * 60 * 24 * 30 });
+  } catch (error) {
+    console.error('[github-dispatch] status persistence failed:', String(error?.message || error).slice(0, 180));
+  }
+}
+
+async function readGitHubDispatchStatus(env) {
+  if (!env.SETTINGS_KV) return null;
+  try {
+    const value = await env.SETTINGS_KV.get(GITHUB_DISPATCH_STATUS_KEY, { type: 'json' });
+    if (!value || typeof value !== 'object') return null;
+    const at = Date.parse(value.at || '');
+    return {
+      ...value,
+      ageSeconds: Number.isFinite(at) ? Math.max(0, Math.floor((Date.now() - at) / 1000)) : null
+    };
+  } catch (error) {
+    console.error('[github-dispatch] status read failed:', String(error?.message || error).slice(0, 180));
+    return null;
+  }
+}
+
+async function dispatchGitHubUpdate(env, reason = 'manual') {
   const owner = String(env.GITHUB_OWNER || 'mehrdadmb2').trim();
   const repo = String(env.GITHUB_REPO || 'ArzPulse').trim();
   const workflow = String(env.GITHUB_WORKFLOW || 'update-prices.yml').trim();
@@ -1628,26 +1680,96 @@ async function dispatchGitHubUpdate(env) {
   if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo) || !/^[A-Za-z0-9_.-]+\.ya?ml$/.test(workflow) || !/^[A-Za-z0-9_./-]+$/.test(ref)) {
     throw new Error('GitHub workflow configuration contains invalid values');
   }
+
   const endpoint = `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
-  const response = await fetchWithTimeout(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'Content-Type': 'application/json',
-      'User-Agent': 'ArzPulse-Telegram-Worker'
-    },
-    body: JSON.stringify({ ref })
-  }, 10000);
-  if (response.status !== 204) {
-    const detail = (await response.text().catch(() => '')).slice(0, 400);
-    console.error('[github-dispatch] failed:', response.status, detail);
-    if (response.status === 401 || response.status === 403) throw new Error(`GitHub authorization failed (${response.status}); check GITHUB_TOKEN permissions and repository access.`);
-    if (response.status === 404) throw new Error('GitHub workflow was not found; check GITHUB_OWNER, GITHUB_REPO and GITHUB_WORKFLOW.');
-    throw new Error(`GitHub workflow dispatch failed with HTTP ${response.status}.`);
+  const startedAt = Date.now();
+  let lastError;
+  for (let attempt = 1; attempt <= GITHUB_DISPATCH_MAX_ATTEMPTS; attempt += 1) {
+    let response;
+    let detail = '';
+    try {
+      response = await fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'Content-Type': 'application/json',
+          'User-Agent': 'ArzPulse-Telegram-Worker'
+        },
+        body: JSON.stringify({ ref, inputs: { reason: String(reason || 'manual').slice(0, 100) } })
+      }, GITHUB_DISPATCH_TIMEOUT_MS);
+
+      // GitHub workflow_dispatch returns 204 on success.
+      if (response.status === 204) {
+        const result = {
+          accepted: true,
+          status: 'accepted',
+          at: new Date().toISOString(),
+          reason,
+          repository: `${owner}/${repo}`,
+          workflow,
+          ref,
+          attempts: attempt,
+          httpStatus: 204,
+          durationMs: Date.now() - startedAt
+        };
+        logBotEvent('info', 'github_workflow_dispatch_accepted', result);
+        return result;
+      }
+
+      detail = (await response.text().catch(() => '')).slice(0, 400);
+      lastError = new Error(`GitHub workflow dispatch failed with HTTP ${response.status}${detail ? `: ${detail}` : ''}`);
+      lastError.httpStatus = response.status;
+      console.error('[github-dispatch] attempt failed:', attempt, response.status, detail);
+
+      if (response.status === 401) {
+        const fatal = new Error('GitHub authentication failed (401); replace GITHUB_TOKEN with a valid token.');
+        fatal.httpStatus = 401;
+        throw fatal;
+      }
+      if (response.status === 404) {
+        const fatal = new Error('GitHub workflow was not found (404); verify repository, workflow filename and ref.');
+        fatal.httpStatus = 404;
+        throw fatal;
+      }
+      if (response.status === 403 && !isRetryableGitHubResponse(response, detail)) {
+        const fatal = new Error('GitHub denied workflow_dispatch (403); grant the token Actions: write access to this repository and check organization policies.');
+        fatal.httpStatus = 403;
+        throw fatal;
+      }
+      if (!isRetryableGitHubResponse(response, detail)) throw lastError;
+
+      if (attempt < GITHUB_DISPATCH_MAX_ATTEMPTS) {
+        const waitMs = retryDelayMs(response, attempt);
+        logBotEvent('warn', 'github_workflow_dispatch_retry', {
+          attempt,
+          nextAttempt: attempt + 1,
+          httpStatus: response.status,
+          waitMs
+        });
+        await delay(waitMs);
+      }
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      const failedStatus = Number(lastError.httpStatus || 0);
+      const retryableStatus = [408, 425, 429, 500, 502, 503, 504].includes(failedStatus) ||
+        (failedStatus === 403 && /rate limit|abuse detection/i.test(lastError.message));
+      if (failedStatus && !retryableStatus) throw lastError;
+      if (attempt < GITHUB_DISPATCH_MAX_ATTEMPTS) {
+        const waitMs = Math.min(8000, 1000 * (2 ** (attempt - 1)));
+        logBotEvent('warn', 'github_workflow_dispatch_network_retry', {
+          attempt,
+          nextAttempt: attempt + 1,
+          error: String(lastError.message || lastError).slice(0, 180),
+          waitMs
+        });
+        await delay(waitMs);
+      }
+    }
   }
-  return true;
+
+  throw new Error(`GitHub workflow dispatch failed after ${GITHUB_DISPATCH_MAX_ATTEMPTS} attempts: ${String(lastError?.message || lastError || 'unknown error').slice(0, 260)}`);
 }
 
 async function requestRefreshLock(env) {
@@ -2271,7 +2393,7 @@ function safeHealth(env) {
     status: 'ok',
     readiness,
     service: 'ArzPulse Telegram Bot',
-    version: 'v8.1-recovery',
+    version: 'v8.2-dispatch-recovery',
     timestamp: new Date().toISOString(),
     botUsername: String(env.BOT_USERNAME || 'ExRateTrackerBot').replace(/^@/, ''),
     webhookPath: '/webhook',
@@ -2300,6 +2422,7 @@ function expectedWebhookUrl(requestUrl, env) {
 
 async function diagnosticDetails(env, requestUrl) {
   const health = safeHealth(env);
+  health.githubDispatch = await readGitHubDispatchStatus(env);
   health.checks = {
     telegramToken: { configured: health.telegramTokenConfigured, status: health.telegramTokenConfigured ? 'configured' : 'missing' },
     webhookSecret: { configured: health.telegramWebhookSecretConfigured, status: health.telegramWebhookSecretConfigured ? 'configured' : 'missing' },
@@ -2525,6 +2648,7 @@ export default {
     if (url.pathname === '/' || url.pathname === '/health' || url.pathname === '/ready' || url.pathname === '/test') {
       return jsonResponse({
         ...safeHealth(env),
+        githubDispatch: await readGitHubDispatchStatus(env),
         message: 'ArzPulse Telegram Worker is online. Telegram updates are received at POST /webhook.',
         endpoints: {
           webhook: 'POST /webhook',
@@ -2543,25 +2667,64 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    // The existing public `arzpulse-bot` Worker dispatches GitHub Actions and
-    // independently evaluates Telegram alert thresholds every five minutes.
-    if (event?.cron === '*/5 * * * *') {
-      const dispatchTask = scheduledDispatcherEnabled(env)
-        ? dispatchGitHubUpdate(env)
-          .then(() => logBotEvent('info', 'scheduled_github_dispatch_accepted', {
-            repository: `${env.GITHUB_OWNER || 'mehrdadmb2'}/${env.GITHUB_REPO || 'ArzPulse'}`,
-            workflow: env.GITHUB_WORKFLOW || 'update-prices.yml'
-          }))
-          .catch((error) => logBotEvent('error', 'scheduled_github_dispatch_failed', { error: String(error?.message || error).slice(0, 240) }))
-        : Promise.resolve(logBotEvent('info', 'scheduled_github_dispatch_skipped', { reason: 'GITHUB_DISPATCH_ENABLED=false' }));
-      const alertTask = processAutomaticAlerts(env)
-        .catch((error) => console.error('[scheduled] automatic alerts failed:', error?.stack || error));
-      const digestTask = processScheduledDigests(env)
-        .catch((error) => console.error('[scheduled] scheduled digest failed:', error?.stack || error));
-      ctx.waitUntil(Promise.allSettled([dispatchTask, alertTask, digestTask]));
+    const cron = String(event?.cron || 'unknown');
+    const scheduledAt = new Date(event?.scheduledTime || Date.now()).toISOString();
+
+    // Keep alert/digest work independent from the GitHub dispatch result.
+    if (cron === '*/5 * * * *') {
+      const backgroundTasks = Promise.allSettled([
+        processAutomaticAlerts(env).catch((error) => {
+          logBotEvent('error', 'scheduled_automatic_alerts_failed', { error: String(error?.message || error).slice(0, 220) });
+        }),
+        processScheduledDigests(env).catch((error) => {
+          logBotEvent('error', 'scheduled_digests_failed', { error: String(error?.message || error).slice(0, 220) });
+        })
+      ]);
+      ctx.waitUntil(backgroundTasks);
+
+      if (!scheduledDispatcherEnabled(env)) {
+        logBotEvent('warn', 'scheduled_github_dispatch_skipped', { cron, scheduledAt, reason: 'GITHUB_DISPATCH_ENABLED=false' });
+        return;
+      }
+
+      const startedAt = Date.now();
+      try {
+        const result = await dispatchGitHubUpdate(env, 'cloudflare-cron');
+        const status = {
+          ...result,
+          status: 'accepted',
+          cron,
+          scheduledAt,
+          at: new Date().toISOString(),
+          durationMs: Date.now() - startedAt
+        };
+        await saveGitHubDispatchStatus(env, status);
+        logBotEvent('info', 'scheduled_github_dispatch_accepted', status);
+      } catch (error) {
+        const status = {
+          status: 'failed',
+          accepted: false,
+          at: new Date().toISOString(),
+          cron,
+          scheduledAt,
+          repository: `${env.GITHUB_OWNER || 'mehrdadmb2'}/${env.GITHUB_REPO || 'ArzPulse'}`,
+          workflow: env.GITHUB_WORKFLOW || 'update-prices.yml',
+          error: String(error?.message || error).slice(0, 260),
+          httpStatus: Number(error?.httpStatus || 0) || null,
+          durationMs: Date.now() - startedAt
+        };
+        await saveGitHubDispatchStatus(env, status);
+        logBotEvent('error', 'scheduled_github_dispatch_failed', status);
+        // Do not swallow this: Cloudflare Cron Events must show a failed invocation
+        // when GitHub did not accept the workflow after all retry attempts.
+        throw error;
+      }
       return;
     }
+
     // Keep the already configured hourly Telegram channel digest unchanged.
-    ctx.waitUntil(sendAutoUpdates(env).catch((error) => console.error('[scheduled] channel report failed:', error?.stack || error)));
+    ctx.waitUntil(sendAutoUpdates(env).catch((error) => {
+      logBotEvent('error', 'scheduled_channel_report_failed', { cron, error: String(error?.message || error).slice(0, 220) });
+    }));
   }
 };

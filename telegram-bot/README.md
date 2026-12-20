@@ -1,6 +1,6 @@
 # ArzPulse Telegram Bot Worker
 
-This folder is the **Telegram bot Worker only**. It is separate from `../worker/`, which dispatches the five-minute market-data workflow. Deploying the bot file to the updater Worker will disable price dispatching, so keep these deployments separate.
+This is the **primary deployed Worker** for the Telegram bot and the five-minute market-data GitHub Actions dispatcher (`arzpulse-bot`). The `../worker/` folder contains an optional standalone dispatcher only. Do not deploy both dispatchers at once: keep `GITHUB_DISPATCH_ENABLED=true` here and leave `../worker/` undeployed, or set this variable to `false` before intentionally switching to the standalone Worker.
 
 ## Features
 
@@ -10,7 +10,7 @@ This folder is the **Telegram bot Worker only**. It is separate from `../worker/
 - Telegram HTML formatting: bold headings, `<pre><code>` monospace data, and `<blockquote>` status notes; invalid HTML has a controlled plain-text fallback.
 - Historical charts via QuickChart's POST API and binary photo upload; `/chartall` attempts one Telegram media group to reduce round trips. The collector also appends history values for supported major cryptos.
 - Fast webhook acknowledgement, mandatory Telegram webhook secret validation, structured JSON logs for webhook/update/command/API failures, a bounded manual-refresh lock, and protected diagnostic endpoints.
-- Read-only `/` and `/health` status endpoints; the root URL never dispatches GitHub Actions.
+- Read-only `/` and `/health` status endpoints; the root URL never dispatches GitHub Actions. `/health` also exposes the latest safe GitHub dispatch result persisted in `SETTINGS_KV`.
 - Protected `POST /webhook/setup` endpoint to register or repair the Telegram webhook from the Worker itself, plus `/diagnostics` checks for bot identity, webhook URL, pending updates, KV, GitHub token configuration and snapshot freshness.
 - Public `/health` (also `/` and `/test`) returns safe readiness/configuration metadata without secret values. `/diagnostics` performs live Telegram Bot API checks and is protected by `ADMIN_SECRET`.
 - Market context commands expose global market cap/volume, BTC dominance, Alternative.me Fear & Greed sentiment, Binance Spot market breadth, BTC/ETH futures funding, BTC open interest and macro market changes.

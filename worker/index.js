@@ -1,7 +1,16 @@
 // ArzPulse market-data updater Worker.
 // This is NOT the Telegram bot Worker. It only dispatches the GitHub data workflow.
 const GITHUB_API_VERSION = '2022-11-28';
-const REQUEST_TIMEOUT_MS = 8000;
+const REQUEST_TIMEOUT_MS = 12000;
+const MAX_DISPATCH_ATTEMPTS = 4;
+
+function delay(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+function retryDelay(response, attempt) {
+  const retryAfter = Number(response?.headers?.get('retry-after'));
+  if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.min(10000, Math.max(1000, retryAfter * 1000));
+  return Math.min(8000, 1000 * (2 ** (attempt - 1)));
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body, null, 2), {
@@ -29,7 +38,7 @@ function isAuthorized(request, env) {
   return secureEqual(bearer, env.ADMIN_SECRET) || secureEqual(header, env.ADMIN_SECRET);
 }
 
-async function triggerGitHubWorkflow(env) {
+async function triggerGitHubWorkflow(env, reason = 'cloudflare-cron') {
   const owner = String(env.GITHUB_OWNER || 'mehrdadmb2').trim();
   const repo = String(env.GITHUB_REPO || 'ArzPulse').trim();
   const workflow = String(env.GITHUB_WORKFLOW || 'update-prices.yml').trim();
@@ -40,48 +49,76 @@ async function triggerGitHubWorkflow(env) {
   }
 
   const endpoint = `https://api.github.com/repos/${owner}/${repo}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort('GitHub API timeout'), REQUEST_TIMEOUT_MS);
-  let response;
-  try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        accept: 'application/vnd.github+json',
-        authorization: `Bearer ${env.GITHUB_TOKEN}`,
-        'x-github-api-version': GITHUB_API_VERSION,
-        'content-type': 'application/json',
-        'user-agent': 'ArzPulse-Cloudflare-Updater'
-      },
-      body: JSON.stringify({ ref })
-    });
-  } finally {
-    clearTimeout(timer);
+  let lastError;
+  for (let attempt = 1; attempt <= MAX_DISPATCH_ATTEMPTS; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort('GitHub API timeout'), REQUEST_TIMEOUT_MS);
+    let response;
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          accept: 'application/vnd.github+json',
+          authorization: `Bearer ${env.GITHUB_TOKEN}`,
+          'x-github-api-version': GITHUB_API_VERSION,
+          'content-type': 'application/json',
+          'user-agent': 'ArzPulse-Cloudflare-Updater'
+        },
+        body: JSON.stringify({ ref, inputs: { reason: String(reason || 'cloudflare-cron').slice(0, 100) } })
+      });
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      console.error(`[dispatch] network failure attempt ${attempt}/${MAX_DISPATCH_ATTEMPTS}: ${lastError.message}`);
+      if (attempt < MAX_DISPATCH_ATTEMPTS) await delay(Math.min(8000, 1000 * (2 ** (attempt - 1))));
+      continue;
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (response.status === 204) {
+      console.log(JSON.stringify({
+        event: 'github_workflow_dispatch_accepted',
+        repository: `${owner}/${repo}`,
+        workflow,
+        ref,
+        reason,
+        attempts: attempt,
+        at: new Date().toISOString()
+      }));
+      return { accepted: true, attempts: attempt, httpStatus: 204 };
+    }
+
+    const detail = (await response.text().catch(() => '')).slice(0, 400);
+    lastError = new Error(`GitHub workflow dispatch failed with HTTP ${response.status}${detail ? `: ${detail}` : ''}`);
+    lastError.httpStatus = response.status;
+    console.error(`[dispatch] GitHub API attempt ${attempt}/${MAX_DISPATCH_ATTEMPTS} returned ${response.status}: ${detail}`);
+
+    if (response.status === 401) throw new Error('GitHub authentication failed (401); replace GITHUB_TOKEN with a valid token.');
+    if (response.status === 404) throw new Error('Workflow not found; verify GITHUB_OWNER, GITHUB_REPO and GITHUB_WORKFLOW.');
+    const retryable = [408, 425, 429, 500, 502, 503, 504].includes(response.status) ||
+      (response.status === 403 && (Boolean(response.headers.get('retry-after')) ||
+        response.headers.get('x-ratelimit-remaining') === '0' ||
+        /secondary rate limit|abuse detection|rate limit exceeded/i.test(detail)));
+    if (!retryable) {
+      if (response.status === 403) throw new Error('GitHub denied workflow_dispatch (403); grant GITHUB_TOKEN Actions: write access to this repository.');
+      throw lastError;
+    }
+    if (attempt < MAX_DISPATCH_ATTEMPTS) await delay(retryDelay(response, attempt));
   }
 
-  // GitHub workflow_dispatch returns 204 on success.
-  if (response.status === 204) {
-    console.log(`[dispatch] accepted ${owner}/${repo}/${workflow}@${ref}`);
-    return true;
-  }
-  const detail = (await response.text().catch(() => '')).slice(0, 500);
-  console.error(`[dispatch] GitHub API returned ${response.status}: ${detail}`);
-  if (response.status === 401 || response.status === 403) throw new Error(`GitHub authorization failed (${response.status}); verify GITHUB_TOKEN and Actions: write permission.`);
-  if (response.status === 404) throw new Error('Workflow not found; verify GITHUB_OWNER, GITHUB_REPO and GITHUB_WORKFLOW.');
-  throw new Error(`GitHub workflow dispatch failed with HTTP ${response.status}.`);
+  throw new Error(`GitHub workflow dispatch failed after ${MAX_DISPATCH_ATTEMPTS} attempts: ${String(lastError?.message || 'unknown error').slice(0, 240)}`);
 }
 
 export default {
   async scheduled(event, env) {
     const scheduledAt = new Date(event?.scheduledTime || Date.now()).toISOString();
-    console.log(`[scheduled] cron=${event?.cron || 'unknown'} scheduledAt=${scheduledAt}`);
+    console.log(JSON.stringify({ event: 'cron_started', cron: event?.cron || 'unknown', scheduledAt }));
     try {
-      await triggerGitHubWorkflow(env);
-      console.log(`[scheduled] GitHub accepted workflow dispatch at ${new Date().toISOString()}`);
+      await triggerGitHubWorkflow(env, 'cloudflare-cron');
+      console.log(JSON.stringify({ event: 'cron_dispatch_completed', scheduledAt, at: new Date().toISOString() }));
     } catch (error) {
-      console.error('[scheduled] workflow dispatch failed:', error?.stack || error);
-      // Preserve the failed invocation in Cloudflare Cron Events/Workers Logs.
+      console.error(JSON.stringify({ event: 'cron_dispatch_failed', scheduledAt, error: String(error?.message || error).slice(0, 260) }));
       throw error;
     }
   },
@@ -108,7 +145,7 @@ export default {
       if (!env.ADMIN_SECRET) return json({ error: 'manual trigger is disabled until ADMIN_SECRET is configured' }, 503);
       if (!isAuthorized(request, env)) return json({ error: 'unauthorized' }, 401);
       try {
-        await triggerGitHubWorkflow(env);
+        await triggerGitHubWorkflow(env, 'manual-worker-trigger');
         return json({ ok: true, message: 'Workflow dispatch accepted. Data collection runs asynchronously.' });
       } catch (error) {
         return json({ ok: false, error: error.message }, 502);
