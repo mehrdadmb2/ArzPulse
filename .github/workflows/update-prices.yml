@@ -2,7 +2,7 @@ name: Update Market Data
 
 on:
   schedule:
-    - cron: '*/15 * * * *' # fail-safe backup; the Cloudflare Worker is the five-minute primary
+    - cron: '2-59/5 * * * *' # independent fallback, offset two minutes after Cloudflare's five-minute tick
   workflow_dispatch:
     inputs:
       reason:
@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
@@ -34,16 +35,47 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Skip backup collection when the five-minute updater is healthy
+      - name: Skip fallback when Cloudflare recently dispatched the collector
         if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
+
+          # The GitHub fallback is offset by two minutes from Cloudflare's
+          # */5 trigger. Check for a recent Worker/manual workflow_dispatch
+          # first, including queued/in-progress runs, to avoid duplicate writes.
+          recent_dispatch=false
+          if runs_json=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update-prices.yml/runs?branch=main&per_page=30" 2>/dev/null); then
+            recent_dispatch=$(printf '%s' "$runs_json" | node -e '
+              const fs = require("fs");
+              const payload = JSON.parse(fs.readFileSync(0, "utf8"));
+              const cutoff = Date.now() - 6 * 60 * 1000;
+              const found = (payload.workflow_runs || []).some((run) =>
+                run.event === "workflow_dispatch" &&
+                Date.parse(run.created_at || "") >= cutoff &&
+                (run.status !== "completed" || run.conclusion === "success")
+              );
+              process.stdout.write(found ? "true" : "false");
+            ')
+          else
+            echo "WARNING: GitHub run-list API could not be queried; continuing with the snapshot freshness guard."
+          fi
+          echo "Recent Cloudflare/manual workflow_dispatch: ${recent_dispatch}"
+          if [ "$recent_dispatch" = "true" ]; then
+            echo "SKIP_COLLECTOR=true" >> "$GITHUB_ENV"
+            echo "Skipping fallback: a recent workflow_dispatch is queued, running, or succeeded."
+            exit 0
+          fi
+
+          # A second guard covers successful updates even if the workflow run
+          # list is temporarily unavailable or the Worker dispatch history is old.
           age_seconds=$(node -e 'const fs=require("fs");let t=NaN;try{t=Date.parse(JSON.parse(fs.readFileSync("docs/data/latest.json","utf8")).timestamp||"")}catch{};process.stdout.write(String(Number.isFinite(t)?Math.floor((Date.now()-t)/1000):9999999))')
           echo "Latest snapshot age: ${age_seconds}s"
-          if [ "$age_seconds" -ge 0 ] && [ "$age_seconds" -lt 420 ]; then
+          if [ "$age_seconds" -ge 0 ] && [ "$age_seconds" -lt 240 ]; then
             echo "SKIP_COLLECTOR=true" >> "$GITHUB_ENV"
-            echo "Skipping scheduled fallback because the Cloudflare updater refreshed data within the last seven minutes."
+            echo "Skipping fallback because the market snapshot is newer than four minutes."
           fi
 
       - name: Collect market data and retry safe push
