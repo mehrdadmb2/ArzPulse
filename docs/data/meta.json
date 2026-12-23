@@ -1,11 +1,11 @@
 {
   "version": 7,
-  "lastAttempt": "2026-12-23T16:30:27.519Z",
-  "lastUpdate": "2026-12-23T16:30:27.519Z",
+  "lastAttempt": "2026-12-23T16:35:28.961Z",
+  "lastUpdate": "2026-12-23T16:35:28.961Z",
   "retentionDays": 30,
-  "gold18K": 253608528,
-  "usdtPrice": 2916660,
-  "dollarPrice": 2916660,
+  "gold18K": 253893259,
+  "usdtPrice": 2916780,
+  "dollarPrice": 2916780,
   "equityCount": 0,
   "forexCount": 0,
   "marketSummary": {
@@ -23,16 +23,16 @@
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
-    "XAUUSD": {
-      "last": 4074.89990234375,
-      "change": -0.9383760217880152,
+    "WTI": {
+      "last": 90.83000183105469,
+      "change": 0.3424714974423575,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
-    "WTI": {
-      "last": 90.83000183105469,
-      "change": 0.3424714974423575,
+    "XAUUSD": {
+      "last": 4074.89990234375,
+      "change": -0.9383760217880152,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
@@ -148,8 +148,8 @@
   "errors": [
     "BRENT: HTTP 429 from upstream",
     "SILVER: HTTP 429 from upstream",
-    "XAUUSD: HTTP 429 from upstream",
     "WTI: HTTP 429 from upstream",
+    "XAUUSD: HTTP 429 from upstream",
     "SP500: HTTP 429 from upstream",
     "NASDAQ: HTTP 429 from upstream",
     "DXY: HTTP 429 from upstream",
@@ -165,9 +165,9 @@
     "PLATINUM: HTTP 429 from upstream",
     "PALLADIUM: HTTP 429 from upstream",
     "US10Y: HTTP 429 from upstream",
-    "Equity AAPL: HTTP 429 from upstream",
-    "Equity NVDA: HTTP 429 from upstream",
     "Equity MSFT: HTTP 429 from upstream",
+    "Equity NVDA: HTTP 429 from upstream",
+    "Equity AAPL: HTTP 429 from upstream",
     "Equity TSLA: HTTP 429 from upstream",
     "Equity AMZN: HTTP 429 from upstream",
     "Equity GOOGL: HTTP 429 from upstream",
@@ -178,9 +178,9 @@
     "Equity PLTR: HTTP 429 from upstream",
     "Equity COIN: HTTP 429 from upstream",
     "Equity SPCX: HTTP 429 from upstream",
-    "Forex GBPUSD: HTTP 429 from upstream",
     "Forex USDJPY: HTTP 429 from upstream",
     "Forex EURUSD: HTTP 429 from upstream",
+    "Forex GBPUSD: HTTP 429 from upstream",
     "Forex USDCHF: HTTP 429 from upstream",
     "Forex USDCAD: HTTP 429 from upstream",
     "Forex AUDUSD: HTTP 429 from upstream",
@@ -196,8 +196,8 @@
   "globalCryptoCount": 28,
   "contextSummary": {
     "fearGreed": 10,
-    "totalMarketCapUsd": 1748368490637.1584,
-    "btcDominance": 53.79749266696345
+    "totalMarketCapUsd": 1748802849186.1975,
+    "btcDominance": 53.80057784438455
   },
   "successfulSources": 9,
   "successfulLocalSources": 5
