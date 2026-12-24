@@ -1,11 +1,11 @@
 {
   "version": 7,
-  "lastAttempt": "2026-12-24T14:25:39.895Z",
-  "lastUpdate": "2026-12-24T14:25:39.895Z",
+  "lastAttempt": "2026-12-24T14:30:32.072Z",
+  "lastUpdate": "2026-12-24T14:30:32.072Z",
   "retentionDays": 30,
-  "gold18K": 255969588,
-  "usdtPrice": 2918000,
-  "dollarPrice": 2918000,
+  "gold18K": 256063219,
+  "usdtPrice": 2919870,
+  "dollarPrice": 2919870,
   "equityCount": 0,
   "forexCount": 0,
   "marketSummary": {
@@ -79,19 +79,19 @@
       "stale": true,
       "timestamp": "2026-11-06T08:00:00.000Z"
     },
-    "NIKKEI": {
-      "last": 57434.76953125,
-      "change": -5.964725374397014,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-11-06T00:00:00.000Z"
-    },
     "FTSE100": {
       "last": 10673.900390625,
       "change": -1.0090218842845868,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T08:00:00.000Z"
+    },
+    "NIKKEI": {
+      "last": 57434.76953125,
+      "change": -5.964725374397014,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-11-06T00:00:00.000Z"
     },
     "DAX": {
       "last": 25820.359375,
@@ -121,16 +121,16 @@
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
-    "PLATINUM": {
-      "last": 1538.199951171875,
-      "change": 0.9052693870899676,
+    "PALLADIUM": {
+      "last": 1014.0999755859375,
+      "change": -2.5840561396793946,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
-    "PALLADIUM": {
-      "last": 1014.0999755859375,
-      "change": -2.5840561396793946,
+    "PLATINUM": {
+      "last": 1538.199951171875,
+      "change": 0.9052693870899676,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
@@ -156,37 +156,37 @@
     "DOW: HTTP 429 from upstream",
     "RUSSELL2000: HTTP 429 from upstream",
     "VIX: HTTP 429 from upstream",
-    "NIKKEI: HTTP 429 from upstream",
     "FTSE100: HTTP 429 from upstream",
+    "NIKKEI: HTTP 429 from upstream",
     "DAX: HTTP 429 from upstream",
     "HANGSENG: HTTP 429 from upstream",
     "NATGAS: HTTP 429 from upstream",
     "COPPER: HTTP 429 from upstream",
-    "PLATINUM: HTTP 429 from upstream",
     "PALLADIUM: HTTP 429 from upstream",
+    "PLATINUM: HTTP 429 from upstream",
     "US10Y: HTTP 429 from upstream",
-    "Equity MSFT: HTTP 429 from upstream",
     "Equity AAPL: HTTP 429 from upstream",
+    "Equity MSFT: HTTP 429 from upstream",
     "Equity NVDA: HTTP 429 from upstream",
+    "Equity TSLA: HTTP 429 from upstream",
     "Equity AMZN: HTTP 429 from upstream",
     "Equity GOOGL: HTTP 429 from upstream",
-    "Equity TSLA: HTTP 429 from upstream",
-    "Equity AVGO: HTTP 429 from upstream",
     "Equity META: HTTP 429 from upstream",
+    "Equity AVGO: HTTP 429 from upstream",
     "Equity AMD: HTTP 429 from upstream",
     "Equity ORCL: HTTP 429 from upstream",
-    "Equity PLTR: HTTP 429 from upstream",
     "Equity COIN: HTTP 429 from upstream",
+    "Equity PLTR: HTTP 429 from upstream",
     "Equity SPCX: HTTP 429 from upstream",
     "Forex GBPUSD: HTTP 429 from upstream",
     "Forex EURUSD: HTTP 429 from upstream",
     "Forex USDJPY: HTTP 429 from upstream",
-    "Forex USDCAD: HTTP 429 from upstream",
     "Forex USDCHF: HTTP 429 from upstream",
     "Forex AUDUSD: HTTP 429 from upstream",
-    "Forex USDTRY: HTTP 429 from upstream",
+    "Forex USDCAD: HTTP 429 from upstream",
     "Forex NZDUSD: HTTP 429 from upstream",
     "Forex EURGBP: HTTP 429 from upstream",
+    "Forex USDTRY: HTTP 429 from upstream",
     "Forex EURJPY: HTTP 429 from upstream",
     "Forex GBPJPY: HTTP 429 from upstream",
     "Forex USDCNH: HTTP 429 from upstream",
@@ -196,8 +196,8 @@
   "globalCryptoCount": 28,
   "contextSummary": {
     "fearGreed": 13,
-    "totalMarketCapUsd": 1805093989179.454,
-    "btcDominance": 54.15335097856263
+    "totalMarketCapUsd": 1797450629084.0432,
+    "btcDominance": 54.113576298243316
   },
   "successfulSources": 9,
   "successfulLocalSources": 5
