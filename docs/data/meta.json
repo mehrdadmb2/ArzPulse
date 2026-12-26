@@ -1,7 +1,7 @@
 {
   "version": 7,
-  "lastAttempt": "2026-12-26T23:35:24.686Z",
-  "lastUpdate": "2026-12-26T23:35:24.686Z",
+  "lastAttempt": "2026-12-26T23:40:29.601Z",
+  "lastUpdate": "2026-12-26T23:40:29.601Z",
   "retentionDays": 30,
   "gold18K": 254247173,
   "usdtPrice": 2909000,
@@ -12,13 +12,6 @@
     "WTI": {
       "last": 90.83000183105469,
       "change": 0.3424714974423575,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-11-06T05:00:00.000Z"
-    },
-    "BRENT": {
-      "last": 98.31999969482422,
-      "change": 0.03052068269147401,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
@@ -37,6 +30,13 @@
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
+    "BRENT": {
+      "last": 98.31999969482422,
+      "change": 0.03052068269147401,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-11-06T05:00:00.000Z"
+    },
     "SP500": {
       "last": 6893.4599609375,
       "change": -5.010555747800768,
@@ -44,19 +44,19 @@
       "stale": true,
       "timestamp": "2026-12-15T14:30:00.000Z"
     },
-    "DXY": {
-      "last": 103.59100341796875,
-      "change": 0.4080676727428015,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-11-17T05:00:00.000Z"
-    },
     "NASDAQ": {
       "last": 24026.10546875,
       "change": -3.120737785810913,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-12-08T14:30:00.000Z"
+    },
+    "DXY": {
+      "last": 103.59100341796875,
+      "change": 0.4080676727428015,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-11-17T05:00:00.000Z"
     },
     "DOW": {
       "last": 48993.87890625,
@@ -72,19 +72,19 @@
       "stale": true,
       "timestamp": "2026-11-06T14:30:00.000Z"
     },
-    "NIKKEI": {
-      "last": 57434.76953125,
-      "change": -5.964725374397014,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-11-06T00:00:00.000Z"
-    },
     "VIX": {
       "last": 25.639999389648438,
       "change": -9.013487892194329,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T08:00:00.000Z"
+    },
+    "NIKKEI": {
+      "last": 57434.76953125,
+      "change": -5.964725374397014,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-11-06T00:00:00.000Z"
     },
     "FTSE100": {
       "last": 10673.900390625,
@@ -147,16 +147,16 @@
   "errorCount": 46,
   "errors": [
     "WTI: HTTP 429 from upstream",
-    "BRENT: HTTP 429 from upstream",
     "XAUUSD: HTTP 429 from upstream",
     "SILVER: HTTP 429 from upstream",
+    "BRENT: HTTP 429 from upstream",
     "SP500: HTTP 429 from upstream",
-    "DXY: HTTP 429 from upstream",
     "NASDAQ: HTTP 429 from upstream",
+    "DXY: HTTP 429 from upstream",
     "DOW: HTTP 429 from upstream",
     "RUSSELL2000: HTTP 429 from upstream",
-    "NIKKEI: HTTP 429 from upstream",
     "VIX: HTTP 429 from upstream",
+    "NIKKEI: HTTP 429 from upstream",
     "FTSE100: HTTP 429 from upstream",
     "DAX: HTTP 429 from upstream",
     "HANGSENG: HTTP 429 from upstream",
@@ -165,12 +165,12 @@
     "PLATINUM: HTTP 429 from upstream",
     "PALLADIUM: HTTP 429 from upstream",
     "US10Y: HTTP 429 from upstream",
-    "Equity MSFT: HTTP 429 from upstream",
     "Equity NVDA: HTTP 429 from upstream",
+    "Equity MSFT: HTTP 429 from upstream",
     "Equity AAPL: HTTP 429 from upstream",
     "Equity TSLA: HTTP 429 from upstream",
-    "Equity GOOGL: HTTP 429 from upstream",
     "Equity AMZN: HTTP 429 from upstream",
+    "Equity GOOGL: HTTP 429 from upstream",
     "Equity META: HTTP 429 from upstream",
     "Equity AMD: HTTP 429 from upstream",
     "Equity AVGO: HTTP 429 from upstream",
@@ -196,8 +196,8 @@
   "globalCryptoCount": 28,
   "contextSummary": {
     "fearGreed": 15,
-    "totalMarketCapUsd": 1788518719539.2253,
-    "btcDominance": 55.303602519662334
+    "totalMarketCapUsd": 1791604011898.5361,
+    "btcDominance": 55.30567418795308
   },
   "successfulSources": 9,
   "successfulLocalSources": 5
