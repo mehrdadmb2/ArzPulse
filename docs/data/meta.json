@@ -1,9 +1,9 @@
 {
   "version": 7,
-  "lastAttempt": "2026-12-30T23:45:28.952Z",
-  "lastUpdate": "2026-12-30T23:45:28.952Z",
+  "lastAttempt": "2026-12-30T23:50:37.850Z",
+  "lastUpdate": "2026-12-30T23:50:37.850Z",
   "retentionDays": 30,
-  "gold18K": 258904128,
+  "gold18K": 259202993,
   "usdtPrice": 3023000,
   "dollarPrice": 3023000,
   "equityCount": 0,
@@ -12,13 +12,6 @@
     "WTI": {
       "last": 90.83000183105469,
       "change": 0.3424714974423575,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-11-06T05:00:00.000Z"
-    },
-    "BRENT": {
-      "last": 98.31999969482422,
-      "change": 0.03052068269147401,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
@@ -37,26 +30,19 @@
       "stale": true,
       "timestamp": "2026-11-06T05:00:00.000Z"
     },
+    "BRENT": {
+      "last": 98.31999969482422,
+      "change": 0.03052068269147401,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-11-06T05:00:00.000Z"
+    },
     "NASDAQ": {
       "last": 25090.630859375,
       "change": 0.8134417999829626,
       "delayed": true,
       "stale": true,
       "timestamp": "2026-12-28T14:30:00.000Z"
-    },
-    "SP500": {
-      "last": 7388.72021484375,
-      "change": 0.5382957350738063,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-12-29T14:30:00.000Z"
-    },
-    "DXY": {
-      "last": 103.59100341796875,
-      "change": 0.4080676727428015,
-      "delayed": true,
-      "stale": true,
-      "timestamp": "2026-11-17T05:00:00.000Z"
     },
     "DOW": {
       "last": 48993.87890625,
@@ -65,12 +51,19 @@
       "stale": true,
       "timestamp": "2026-12-11T14:30:00.000Z"
     },
-    "RUSSELL2000": {
-      "last": 2754.110107421875,
-      "change": 0.8872231407427309,
+    "DXY": {
+      "last": 103.59100341796875,
+      "change": 0.4080676727428015,
       "delayed": true,
       "stale": true,
-      "timestamp": "2026-11-06T14:30:00.000Z"
+      "timestamp": "2026-11-17T05:00:00.000Z"
+    },
+    "SP500": {
+      "last": 7388.72021484375,
+      "change": 0.5382957350738063,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-12-29T14:30:00.000Z"
     },
     "VIX": {
       "last": 25.639999389648438,
@@ -85,6 +78,13 @@
       "delayed": true,
       "stale": true,
       "timestamp": "2026-11-06T00:00:00.000Z"
+    },
+    "RUSSELL2000": {
+      "last": 2754.110107421875,
+      "change": 0.8872231407427309,
+      "delayed": true,
+      "stale": true,
+      "timestamp": "2026-11-06T14:30:00.000Z"
     },
     "FTSE100": {
       "last": 10673.900390625,
@@ -147,16 +147,16 @@
   "errorCount": 46,
   "errors": [
     "WTI: HTTP 429 from upstream",
-    "BRENT: HTTP 429 from upstream",
     "XAUUSD: HTTP 429 from upstream",
     "SILVER: HTTP 429 from upstream",
+    "BRENT: HTTP 429 from upstream",
     "NASDAQ: HTTP 429 from upstream",
-    "SP500: HTTP 429 from upstream",
-    "DXY: HTTP 429 from upstream",
     "DOW: HTTP 429 from upstream",
-    "RUSSELL2000: HTTP 429 from upstream",
+    "DXY: HTTP 429 from upstream",
+    "SP500: HTTP 429 from upstream",
     "VIX: HTTP 429 from upstream",
     "NIKKEI: HTTP 429 from upstream",
+    "RUSSELL2000: HTTP 429 from upstream",
     "FTSE100: HTTP 429 from upstream",
     "DAX: HTTP 429 from upstream",
     "HANGSENG: HTTP 429 from upstream",
@@ -165,17 +165,17 @@
     "PLATINUM: HTTP 429 from upstream",
     "PALLADIUM: HTTP 429 from upstream",
     "US10Y: HTTP 429 from upstream",
+    "Equity MSFT: HTTP 429 from upstream",
     "Equity NVDA: HTTP 429 from upstream",
     "Equity AAPL: HTTP 429 from upstream",
-    "Equity MSFT: HTTP 429 from upstream",
+    "Equity TSLA: HTTP 429 from upstream",
     "Equity GOOGL: HTTP 429 from upstream",
     "Equity AMZN: HTTP 429 from upstream",
-    "Equity TSLA: HTTP 429 from upstream",
-    "Equity AVGO: HTTP 429 from upstream",
     "Equity META: HTTP 429 from upstream",
+    "Equity AVGO: HTTP 429 from upstream",
     "Equity AMD: HTTP 429 from upstream",
-    "Equity ORCL: HTTP 429 from upstream",
     "Equity PLTR: HTTP 429 from upstream",
+    "Equity ORCL: HTTP 429 from upstream",
     "Equity COIN: HTTP 429 from upstream",
     "Equity SPCX: HTTP 429 from upstream",
     "Forex GBPUSD: HTTP 429 from upstream",
